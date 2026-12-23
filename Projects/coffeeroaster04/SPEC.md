@@ -68,7 +68,7 @@ May contain any combination of alphanumeric characters.
 
 ### Green Weight
 Required.
-Input must be numeric.
+Input must be numeric (`nan` and `inf` are rejected).
 Input must be greater than 100 and less than 300.
 Invalid input must produce a helpful error.
 The field shall remain editable after an invalid entry.
@@ -76,7 +76,7 @@ User is requested to input a number in grams.
 
 ### Finished Weight
 Required.
-Input must be numeric.
+Input must be numeric (`nan` and `inf` are rejected).
 Input must be greater than 100.
 Input must be less than green weight.
 Invalid input must produce a helpful error.
@@ -137,7 +137,7 @@ The profile wizard takes its values from the roaster's `wizard.espresso` block f
 What the espresso values are: espresso develops longer than filter, and no more than that is claimed. One published guide puts filter development at 20 to 25% of the roast and espresso at "often 25 to 30 percent or more" (ICT Coffee, "Roasting for Filter vs. Espresso"); Scott Rao's 20 to 25% is for most roast levels and does not mention espresso; the sources found give no figure for time to first crack. So each roaster's espresso development-time ratios are its own drip ratios times 1.2 (rounded to two places, written out per roaster), and its espresso time to first crack and natural-process adjustment are its drip values, copied. All are listed as inferred, and are to be replaced by measured values as espresso roasts are logged; the wizard's curve, which ends at first crack, therefore differs from drip only in the longer target development time.
 
 ### Constraints
-Temperature values (profile targets and actual roast entries) must be numeric and between 60 and 500 °F when provided (for a profile with a roaster, between that roaster's `temp_min` and `temp_max`, in its own unit).
+Temperature values (profile targets and actual roast entries) must be numeric and between 60 and 500 °F when provided (for a profile with a roaster, between that roaster's `temp_min` and `temp_max`, in its own unit). `nan` and `inf` are rejected.
 Target first-crack time, when provided, must be MM:SS between 01:00 and 20:00. Target development time, when provided, must be MM:SS between 00:01 and 20:00. Neither is validated against the other or against the profile's temperature entries — they're independent reference values.
 Editing a roast profile after a roast has been saved against it shall not alter the target temperatures already stored on that roast record (snapshot at save time, not a live reference).
 Roast profile persistence shall use its own JSON file in the `data/` folder, following the same load/corruption-check/save pattern as roast records.
