@@ -30,10 +30,8 @@ class TestRoutes(unittest.TestCase):
                 "total_roast_time": 450,
                 "time_of_first_crack": 375,
                 "roast_profile_id": "profile-1",
-                "target_temps": [320, 365, 400, 430, 445, 455, 460]
-                + [None] * 5,
-                "actual_temps": [320, 365, 400, 430, 445, 455, 460]
-                + [None] * 5,
+                "target_temps": [320, 365, 400, 430, 445, 455, 460] + [None] * 5,
+                "actual_temps": [320, 365, 400, 430, 445, 455, 460] + [None] * 5,
                 "owner": OWNER_EMAIL,
             }
         }
@@ -109,7 +107,10 @@ class TestRoutes(unittest.TestCase):
         self.assertIn("13.40", body)
 
     def test_export_roasts_excludes_other_owners(self):
-        self.records["record-2"] = {**self.records["record-1"], "owner": "other@example.com"}
+        self.records["record-2"] = {
+            **self.records["record-1"],
+            "owner": "other@example.com",
+        }
         response = self.client.get("/roasts/export")
         body = response.get_data(as_text=True)
         self.assertEqual(body.count("Mysore Nuggets"), 1)
@@ -118,13 +119,17 @@ class TestRoutes(unittest.TestCase):
         response = self.client.get("/roasts/record-1")
         body = response.get_data(as_text=True)
         self.assertIn("ror-chart", body)
-        self.assertIn("[null, 45, 35, 30, 15, 10, 5, null, null, null, null, null]", body)
+        self.assertIn(
+            "[null, 45, 35, 30, 15, 10, 5, null, null, null, null, null]", body
+        )
 
     def test_roast_detail_includes_target_rate_of_rise_series(self):
         self.records["record-1"]["target_temps"] = [300, 350, 400] + [None] * 9
         response = self.client.get("/roasts/record-1")
         body = response.get_data(as_text=True)
-        self.assertIn("[null, 50, 50, null, null, null, null, null, null, null, null, null]", body)
+        self.assertIn(
+            "[null, 50, 50, null, null, null, null, null, null, null, null, null]", body
+        )
 
 
 class TestSelectProfile(unittest.TestCase):
@@ -134,7 +139,11 @@ class TestSelectProfile(unittest.TestCase):
 
     def test_lists_existing_profiles(self):
         profiles = {
-            "profile-1": {"name": "Test Profile", "temps": [None] * 12, "owner": OWNER_EMAIL}
+            "profile-1": {
+                "name": "Test Profile",
+                "temps": [None] * 12,
+                "owner": OWNER_EMAIL,
+            }
         }
         with mock.patch.object(app, "roast_profiles", profiles):
             response = self.client.get("/roasts/new")
@@ -149,8 +158,16 @@ class TestSelectProfile(unittest.TestCase):
 
     def test_lists_profiles_alphabetically(self):
         profiles = {
-            "profile-1": {"name": "Zephyr Blend", "temps": [None] * 12, "owner": OWNER_EMAIL},
-            "profile-2": {"name": "Amber Roast", "temps": [None] * 12, "owner": OWNER_EMAIL},
+            "profile-1": {
+                "name": "Zephyr Blend",
+                "temps": [None] * 12,
+                "owner": OWNER_EMAIL,
+            },
+            "profile-2": {
+                "name": "Amber Roast",
+                "temps": [None] * 12,
+                "owner": OWNER_EMAIL,
+            },
         }
         with mock.patch.object(app, "roast_profiles", profiles):
             response = self.client.get("/roasts/new")
@@ -159,7 +176,11 @@ class TestSelectProfile(unittest.TestCase):
 
     def test_favorited_profiles_are_listed_before_the_rest(self):
         profiles = {
-            "profile-1": {"name": "Amber Roast", "temps": [None] * 12, "owner": OWNER_EMAIL},
+            "profile-1": {
+                "name": "Amber Roast",
+                "temps": [None] * 12,
+                "owner": OWNER_EMAIL,
+            },
             "profile-2": {
                 "name": "Zephyr Blend",
                 "temps": [None] * 12,
@@ -174,7 +195,11 @@ class TestSelectProfile(unittest.TestCase):
 
     def test_favorites_and_other_profiles_are_shown_as_separate_groups(self):
         profiles = {
-            "profile-1": {"name": "Amber Roast", "temps": [None] * 12, "owner": OWNER_EMAIL},
+            "profile-1": {
+                "name": "Amber Roast",
+                "temps": [None] * 12,
+                "owner": OWNER_EMAIL,
+            },
             "profile-2": {
                 "name": "Zephyr Blend",
                 "temps": [None] * 12,
@@ -192,7 +217,11 @@ class TestSelectProfile(unittest.TestCase):
 
     def test_no_favorites_heading_omitted_when_none_favorited(self):
         profiles = {
-            "profile-1": {"name": "Amber Roast", "temps": [None] * 12, "owner": OWNER_EMAIL},
+            "profile-1": {
+                "name": "Amber Roast",
+                "temps": [None] * 12,
+                "owner": OWNER_EMAIL,
+            },
         }
         with mock.patch.object(app, "roast_profiles", profiles):
             response = self.client.get("/roasts/new")
@@ -202,7 +231,11 @@ class TestSelectProfile(unittest.TestCase):
 
     def test_each_card_has_a_favorite_toggle_pointing_back_to_this_page(self):
         profiles = {
-            "profile-1": {"name": "Amber Roast", "temps": [None] * 12, "owner": OWNER_EMAIL},
+            "profile-1": {
+                "name": "Amber Roast",
+                "temps": [None] * 12,
+                "owner": OWNER_EMAIL,
+            },
         }
         with mock.patch.object(app, "roast_profiles", profiles):
             response = self.client.get("/roasts/new")
@@ -226,8 +259,9 @@ class TestSelectProfile(unittest.TestCase):
                 "owner": OWNER_EMAIL,
             },
         }
-        with mock.patch.object(app, "roast_profiles", profiles), mock.patch.object(
-            app, "roasters", ROASTERS
+        with (
+            mock.patch.object(app, "roast_profiles", profiles),
+            mock.patch.object(app, "roasters", ROASTERS),
         ):
             body = self.client.get("/roasts/new").get_data(as_text=True)
         self.assertIn('<span class="roaster-tag">Alpha Roaster 1</span>', body)
@@ -235,10 +269,15 @@ class TestSelectProfile(unittest.TestCase):
 
     def test_cards_omit_roaster_tag_when_profile_has_no_roaster(self):
         profiles = {
-            "profile-1": {"name": "Amber Roast", "temps": [None] * 12, "owner": OWNER_EMAIL},
+            "profile-1": {
+                "name": "Amber Roast",
+                "temps": [None] * 12,
+                "owner": OWNER_EMAIL,
+            },
         }
-        with mock.patch.object(app, "roast_profiles", profiles), mock.patch.object(
-            app, "roasters", ROASTERS
+        with (
+            mock.patch.object(app, "roast_profiles", profiles),
+            mock.patch.object(app, "roasters", ROASTERS),
         ):
             body = self.client.get("/roasts/new").get_data(as_text=True)
         self.assertNotIn('<span class="roaster-tag">', body)
@@ -310,7 +349,7 @@ class TestAddRoast(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 302)
         self.assertEqual(len(self.records), 1)
-        (record_id, record), = self.records.items()
+        ((record_id, record),) = self.records.items()
         self.assertIn(f"/roasts/{record_id}", response.headers["Location"])
         self.assertEqual(record["bean_name"], "Ethiopia Yirgacheffe")
         self.assertEqual(record["roast_profile_id"], "profile-1")
@@ -447,7 +486,11 @@ class TestListProfiles(unittest.TestCase):
 
     def test_lists_existing_profiles(self):
         profiles = {
-            "profile-1": {"name": "Test Profile", "temps": [None] * 12, "owner": OWNER_EMAIL}
+            "profile-1": {
+                "name": "Test Profile",
+                "temps": [None] * 12,
+                "owner": OWNER_EMAIL,
+            }
         }
         with mock.patch.object(app, "roast_profiles", profiles):
             response = self.client.get("/profiles")
@@ -462,10 +505,15 @@ class TestListProfiles(unittest.TestCase):
                 "temps": [None] * 12,
                 "owner": OWNER_EMAIL,
             },
-            "profile-2": {"name": "Other Profile", "temps": [None] * 12, "owner": OWNER_EMAIL},
+            "profile-2": {
+                "name": "Other Profile",
+                "temps": [None] * 12,
+                "owner": OWNER_EMAIL,
+            },
         }
-        with mock.patch.object(app, "roast_profiles", profiles), mock.patch.object(
-            app, "roasters", ROASTERS
+        with (
+            mock.patch.object(app, "roast_profiles", profiles),
+            mock.patch.object(app, "roasters", ROASTERS),
         ):
             body = self.client.get("/profiles").get_data(as_text=True)
         self.assertEqual(body.count('class="roaster-tag"'), 1)
@@ -479,8 +527,16 @@ class TestListProfiles(unittest.TestCase):
 
     def test_lists_profiles_alphabetically(self):
         profiles = {
-            "profile-1": {"name": "Zephyr Blend", "temps": [None] * 12, "owner": OWNER_EMAIL},
-            "profile-2": {"name": "Amber Roast", "temps": [None] * 12, "owner": OWNER_EMAIL},
+            "profile-1": {
+                "name": "Zephyr Blend",
+                "temps": [None] * 12,
+                "owner": OWNER_EMAIL,
+            },
+            "profile-2": {
+                "name": "Amber Roast",
+                "temps": [None] * 12,
+                "owner": OWNER_EMAIL,
+            },
         }
         with mock.patch.object(app, "roast_profiles", profiles):
             response = self.client.get("/profiles")
@@ -489,7 +545,11 @@ class TestListProfiles(unittest.TestCase):
 
     def test_favorited_profiles_are_listed_before_the_rest(self):
         profiles = {
-            "profile-1": {"name": "Amber Roast", "temps": [None] * 12, "owner": OWNER_EMAIL},
+            "profile-1": {
+                "name": "Amber Roast",
+                "temps": [None] * 12,
+                "owner": OWNER_EMAIL,
+            },
             "profile-2": {
                 "name": "Zephyr Blend",
                 "temps": [None] * 12,
@@ -506,7 +566,11 @@ class TestListProfiles(unittest.TestCase):
 class TestToggleProfileFavorite(unittest.TestCase):
     def setUp(self):
         self.profiles = {
-            "profile-1": {"name": "Test Profile", "temps": [None] * 12, "owner": OWNER_EMAIL}
+            "profile-1": {
+                "name": "Test Profile",
+                "temps": [None] * 12,
+                "owner": OWNER_EMAIL,
+            }
         }
         self.profiles_patcher = mock.patch.object(app, "roast_profiles", self.profiles)
         self.save_patcher = mock.patch.object(app, "save_roast_profiles")
@@ -651,10 +715,14 @@ class TestAddEditProfile(unittest.TestCase):
 
     def test_chosen_roaster_is_carried_into_the_new_profile_form(self):
         with mock.patch.object(app, "roasters", ROASTERS):
-            body = self.client.get("/profiles/new?roaster=zeta-9").get_data(as_text=True)
+            body = self.client.get("/profiles/new?roaster=zeta-9").get_data(
+                as_text=True
+            )
         self.assertIn("Zeta Roaster 9", body)
         self.assertIn('<input type="hidden" name="roaster_id" value="zeta-9">', body)
-        self.assertNotIn("<select", body)  # the roaster is no longer chosen on this form
+        self.assertNotIn(
+            "<select", body
+        )  # the roaster is no longer chosen on this form
 
     def test_edit_form_shows_the_saved_roaster_read_only(self):
         self.profiles["profile-1"]["roaster_id"] = "zeta-9"
@@ -767,7 +835,11 @@ class TestDeleteRoast(unittest.TestCase):
 class TestDeleteProfile(unittest.TestCase):
     def setUp(self):
         self.profiles = {
-            "profile-1": {"name": "Test Profile", "temps": [None] * 12, "owner": OWNER_EMAIL}
+            "profile-1": {
+                "name": "Test Profile",
+                "temps": [None] * 12,
+                "owner": OWNER_EMAIL,
+            }
         }
         self.records = {
             "record-1": {
@@ -863,7 +935,9 @@ class TestSignup(unittest.TestCase):
         return data
 
     def test_signup_creates_account_logs_in_and_redirects_home(self):
-        response = self.client.post("/signup", data=self.signup_data(email="New@Example.com"))
+        response = self.client.post(
+            "/signup", data=self.signup_data(email="New@Example.com")
+        )
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.headers["Location"], "/")
         self.assertIn("new@example.com", self.users)  # normalized to lowercase
@@ -877,7 +951,7 @@ class TestSignup(unittest.TestCase):
         self.assertFalse(user["email_verified"])
         self.assertTrue(user["verify_token"])
         app.send_email.assert_called_once()
-        to_address, subject, body = app.send_email.call_args[0]
+        to_address, _subject, body = app.send_email.call_args[0]
         self.assertEqual(to_address, "new@example.com")
         self.assertIn("verify-email", body)
         self.assertIn(user["verify_token"], body)
@@ -901,17 +975,23 @@ class TestSignup(unittest.TestCase):
         self.assertEqual(self.users, {})
 
     def test_signup_rejects_invalid_email(self):
-        response = self.client.post("/signup", data=self.signup_data(email="not-an-email"))
+        response = self.client.post(
+            "/signup", data=self.signup_data(email="not-an-email")
+        )
         self.assertEqual(response.status_code, 200)
         self.assertIn("valid email", response.get_data(as_text=True))
 
     def test_signup_rejects_mismatched_passwords(self):
-        response = self.client.post("/signup", data=self.signup_data(confirm="different1"))
+        response = self.client.post(
+            "/signup", data=self.signup_data(confirm="different1")
+        )
         self.assertIn("do not match", response.get_data(as_text=True))
 
     def test_signup_rejects_duplicate_email_case_insensitively(self):
         self.users["dup@example.com"] = {"password_hash": "x", "created_at": "now"}
-        response = self.client.post("/signup", data=self.signup_data(email="Dup@Example.com"))
+        response = self.client.post(
+            "/signup", data=self.signup_data(email="Dup@Example.com")
+        )
         self.assertIn("already exists", response.get_data(as_text=True))
 
     def test_first_signup_migrates_ownerless_seed_data(self):
@@ -1064,8 +1144,16 @@ class TestPerUserIsolation(unittest.TestCase):
             },
         }
         self.profiles = {
-            "profile-a": {"name": "Owner A Profile", "temps": [None] * 12, "owner": "a@example.com"},
-            "profile-b": {"name": "Owner B Profile", "temps": [None] * 12, "owner": "b@example.com"},
+            "profile-a": {
+                "name": "Owner A Profile",
+                "temps": [None] * 12,
+                "owner": "a@example.com",
+            },
+            "profile-b": {
+                "name": "Owner B Profile",
+                "temps": [None] * 12,
+                "owner": "b@example.com",
+            },
         }
         self.records_patcher = mock.patch.object(app, "roast_records", self.records)
         self.profiles_patcher = mock.patch.object(app, "roast_profiles", self.profiles)
@@ -1213,7 +1301,7 @@ class TestResendVerification(unittest.TestCase):
         user = self.users["user@example.com"]
         self.assertNotEqual(user["verify_token"], "old-token")
         app.send_email.assert_called_once()
-        to_address, subject, body = app.send_email.call_args[0]
+        to_address, _subject, body = app.send_email.call_args[0]
         self.assertEqual(to_address, "user@example.com")
         self.assertIn(user["verify_token"], body)
 
@@ -1250,7 +1338,7 @@ class TestForgotPassword(unittest.TestCase):
         user = self.users["user@example.com"]
         self.assertTrue(user["reset_token"])
         app.send_email.assert_called_once()
-        to_address, subject, sent_body = app.send_email.call_args[0]
+        to_address, _subject, sent_body = app.send_email.call_args[0]
         self.assertEqual(to_address, "user@example.com")
         self.assertIn(user["reset_token"], sent_body)
 

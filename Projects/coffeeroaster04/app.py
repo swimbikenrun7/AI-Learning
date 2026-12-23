@@ -129,7 +129,9 @@ def sorted_roasters():
 def profile_settings(profile):
     """The limits, units, and grid that apply to a saved profile (via its roaster)."""
     return settings_for(
-        roasters, profile.get("roaster_id"), rows=len(profile.get("temps") or []) or None
+        roasters,
+        profile.get("roaster_id"),
+        rows=len(profile.get("temps") or []) or None,
     )
 
 
@@ -246,7 +248,9 @@ def signup():
                 "created_at": datetime.now().isoformat(),
                 "email_verified": False,
                 "verify_token": verify_token,
-                "verify_token_expires": (datetime.now() + timedelta(hours=24)).isoformat(),
+                "verify_token_expires": (
+                    datetime.now() + timedelta(hours=24)
+                ).isoformat(),
                 "reset_token": None,
                 "reset_token_expires": None,
             }
@@ -308,7 +312,9 @@ def logout():
 
 @app.route("/verify-email/<token>")
 def verify_email(token):
-    email, user = _find_user_by_valid_token("verify_token", "verify_token_expires", token)
+    _email, user = _find_user_by_valid_token(
+        "verify_token", "verify_token_expires", token
+    )
     if user is None:
         return render_template("verify_email_result.html", success=False)
 
@@ -349,7 +355,9 @@ def forgot_password():
         if user is not None:
             reset_token = secrets.token_urlsafe(32)
             user["reset_token"] = reset_token
-            user["reset_token_expires"] = (datetime.now() + timedelta(hours=1)).isoformat()
+            user["reset_token_expires"] = (
+                datetime.now() + timedelta(hours=1)
+            ).isoformat()
             save_users(users)
             send_email(
                 email,
@@ -677,7 +685,9 @@ def add_roast(profile_id):
                 values["first_crack"], total_roast_time, settings["first_crack_min_s"]
             )
             finished_weight = validate_finished_weight(
-                values["finished_weight"], green_weight, settings["finished_weight_min_g"]
+                values["finished_weight"],
+                green_weight,
+                settings["finished_weight_min_g"],
             )
         except ValueError as exc:
             error = str(exc)
@@ -772,7 +782,10 @@ def add_edit_profile(profile_id=None):
     existing_profile = None
     if profile_id is not None:
         existing_profile = roast_profiles.get(profile_id)
-        if existing_profile is None or existing_profile.get("owner") != session["user_email"]:
+        if (
+            existing_profile is None
+            or existing_profile.get("owner") != session["user_email"]
+        ):
             abort(404)
 
     # A profile's roaster and style are chosen at creation and can never change
@@ -833,9 +846,7 @@ def add_edit_profile(profile_id=None):
 
     if request.method == "POST":
         values["name"] = request.form.get("name", "")
-        values["temps"] = [
-            request.form.get(f"temp_{minute}", "") for minute in minutes
-        ]
+        values["temps"] = [request.form.get(f"temp_{minute}", "") for minute in minutes]
         values["target_first_crack"] = request.form.get("target_first_crack", "")
         values["target_development_time"] = request.form.get(
             "target_development_time", ""
@@ -869,8 +880,12 @@ def add_edit_profile(profile_id=None):
             error = str(exc)
         else:
             saved_profile_id = profile_id or str(uuid.uuid4())
-            favorite = existing_profile.get("favorite", False) if existing_profile else False
-            owner = existing_profile["owner"] if existing_profile else session["user_email"]
+            favorite = (
+                existing_profile.get("favorite", False) if existing_profile else False
+            )
+            owner = (
+                existing_profile["owner"] if existing_profile else session["user_email"]
+            )
             roast_profiles[saved_profile_id] = {
                 "name": name,
                 "roaster_id": roaster_id or None,

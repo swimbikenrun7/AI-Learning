@@ -50,13 +50,13 @@ The **Web** tab links to a WSGI configuration file (something like `/var/www/you
 import os
 import sys
 
-path = '/home/yourusername/AI-Learning/Projects/coffeeroaster04'
+path = "/home/yourusername/AI-Learning/Projects/coffeeroaster04"
 if path not in sys.path:
     sys.path.insert(0, path)
 
-os.environ['FLASK_SECRET_KEY'] = 'paste-a-real-generated-secret-here'
-os.environ['GMAIL_ADDRESS'] = 'your-gmail-address@gmail.com'
-os.environ['GMAIL_APP_PASSWORD'] = 'paste-a-real-gmail-app-password-here'
+os.environ["FLASK_SECRET_KEY"] = "paste-a-real-generated-secret-here"
+os.environ["GMAIL_ADDRESS"] = "your-gmail-address@gmail.com"
+os.environ["GMAIL_APP_PASSWORD"] = "paste-a-real-gmail-app-password-here"
 
 from app import app as application
 ```

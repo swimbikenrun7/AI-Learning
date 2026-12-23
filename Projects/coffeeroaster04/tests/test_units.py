@@ -292,6 +292,17 @@ class TestValidators(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_temperature("hot")
 
+    def test_number_validators_reject_nan_and_inf(self):
+        # float() turns these strings into numbers that a range check can miss.
+        for bad in ("nan", "NaN", "-nan", "inf", "-inf"):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    validate_green_weight(bad)
+                with self.assertRaises(ValueError):
+                    validate_finished_weight(bad, 250)
+                with self.assertRaises(ValueError):
+                    validate_temperature(bad)
+
 
 class TestCalculations(unittest.TestCase):
     def test_calculate_weight_loss(self):

@@ -13,17 +13,15 @@ A running list of planned feature updates and their detailed plans.
 
 ---
 
-## Current status (as of 2026-09-19)
+## Current status (as of 2026-12-22)
 
-- **Branches.** `roaster-selection` was merged into `main` by fast-forward (no merge commit, matching `main`'s linear history) and pushed. Later, the four stacked branches `mobile-optimization` (T-11), `versioning` (T-12), `espresso-style` (T-13) and `how-to` (T-14, each cut from the one before) were merged into `main` the same way, so `main` holds everything through T-14 (commit `e72908b`, plus the record-keeping commit after it). Whether `origin/main` and PythonAnywhere have these is not recorded here (`git status -sb` shows if `main` is ahead). The four feature branches and the old `roaster-selection` branch still exist locally and can be deleted (`git branch -d <name>`). The first start after pulling these changes runs the startup migration once, which adds each profile's style and each record's profile style to the profile and record files (see `DEPLOY.md`). Those files are gitignored, so `git pull` does not touch them and no backup step is needed.
-- **Tests.** 508 passing on `main`, including the browser check (36 tests; about 11 s; it skips itself without Chromium, Node 22, or the CDN). `ruff check`/`ruff format --check` are clean on every file added in this work; the 18 remaining `ruff check` findings (naive `datetime` calls and unused unpacked variables) and the unformatted `app.py` and `tests/test_app.py` were there before it started and are left for you to review.
-- **Done:** T-00 through T-06 (1: start condition + ambient temperature), T-08 (calibration report), T-09 (browser check), T-10 (review follow-ups), T-11 (mobile), T-12 (version and release notes), T-13 (espresso style), T-14 (how-to). Commit hashes are in each item. The app is at version 1.4.0.
-- **Not yet done or decided:**
-  - The calibration report has only run on synthetic records; run it on your real SR800 roasts (see T-08) before trusting the thresholds.
-  - `validate_green_weight("nan")` and `validate_temperature("nan")` accept NaN (found during T-06, not fixed; see Open decisions).
-  - **The queue you set (T-11 to T-14) is complete and merged to `main`**: T-11 mobile (`2ff59ad`), T-12 version and release notes (`b18b677`), T-13 espresso style (`94dc301`), T-14 how-to (`e72908b`). Still open on it: **T-11 needs your test on a real phone** (planned after you pull the code onto PythonAnywhere; changes come from what you find); **T-13's espresso numbers are estimates** until you give me your own (see T-13); **T-14's text needs your read-through**.
-  - Unscheduled: T-06 candidates 2–4 (charge/turning point, control-change log, cooling start) and T-07 (native profile formats, deferred).
-  - `app.py` is 879 lines, so the Blueprint split (T-01, "revisit once it passes roughly 900 lines") is still not due.
+- **Maintenance mode.** Crackle is a finished app that Josh uses to log his roasts; it is no longer a learning project (see `CLAUDE.md`). New work here is bug fixes and tidying, each planned with Josh first. Nothing new is scheduled.
+- **Branches.** Everything through T-14 is on `main`. Branch `crackle-tidy-up` holds the 1.4.1 nan fix, the Ruff cleanup and this refresh, waiting on Josh's merge. Old local feature branches (`roaster-selection`, `mobile-optimization`, `versioning`, `espresso-style`, `how-to`) are merged and can be deleted with `git branch -d <name>`.
+- **Tests and lint.** 473 tests pass without the browser check, plus 36 browser tests where Chromium, Node 22 and the CDN are available. `ruff check .` and `ruff format --check .` are clean. The naive `datetime` rules (DTZ005, DTZ007) are switched off in `pyproject.toml`, since local wall-clock time is used on purpose.
+- **Done:** T-00 through T-06 (1: start condition + ambient temperature), T-08 (calibration report), T-09 (browser check), T-10 (review follow-ups), T-11 (mobile), T-12 (version and release notes), T-13 (espresso style), T-14 (how-to), and the nan validator fix (1.4.1). The app is at version 1.4.1 once `crackle-tidy-up` is merged.
+- **Closed as is (2026-12-22):** the T-11 phone test, T-13's estimated espresso numbers and T-14's read-through stay as they are unless Josh reports a problem.
+- **Optional:** run the calibration report (T-08) on the real SR800 roasts now that there are about 20 of them.
+- **Not planned:** T-06 candidate 3 (control-change log: too tedious to enter by hand), T-07 (roaster-native profile formats), and the `app.py` Blueprint split (T-01). `app.py` passed 900 lines, but on 2026-12-22 it was assessed as already split into clear sections (accounts, roasts, profiles), so moving it into Blueprints would not make it easier to maintain. T-06 candidates 2 and 4 (charge/turning point, cooling start) stay unscheduled.
 
 ---
 
@@ -61,7 +59,6 @@ Nothing is blocking. These are the defaults I'm assuming from the 2026-09-19 rev
 - **The rate-of-rise dot at exactly t = 0 keeps showing half the true slope** on ramp and charge curves (how the SR800 has always behaved) rather than changing the SR800's initial readout.
 - **T-06's three choices stand** (details in T-06): ambient is entered in the roaster's own unit; all three start options are offered for every roaster; the two fields show on the roast detail page only, not the list or CSV.
 - **T-08's "enough consistent data" thresholds are mine** — at least 5 roasts with first-crack times within 60 s of each other (two constants at the top of `calibration_report.py`) — to be adjusted once you have seen real output.
-- **`validate_green_weight` and `validate_temperature` still accept `nan`** (T-06 found it; only the new ambient validator rejects it). A NaN weight or temperature could be saved, and a NaN weight loss classifies as an Italian Roast. A small fix with tests; not done because it is outside T-06's scope and changes original validators.
 - **The roaster-less fallback stays in the code** (the original limits for a profile with no roaster): removing it would mean rewriting the tests that build roaster-less profiles, for no user-visible gain now that every stored profile is migrated.
 
 ### Temperature units — how Settled #12 is implemented
@@ -99,7 +96,7 @@ Kept deliberately modest: the live WSGI file does `from app import app` and `dat
 - **R3 — housekeeping.** Removed the unused `src/` "Hello" stub, `[build-system]`, and the `[project.scripts]` entry (which already failed with `ModuleNotFoundError: No module named 'app'`); wrote a real description and README. `uv.lock` changed by one line (`editable` → `virtual`).
 - **Verified:** 173 tests pass unchanged via `pytest` and `uv run pytest`; each extracted file re-checked line-for-line against the original; a headless-Chromium click-through (chart data, timer, first-crack button, wizard output for two input sets, console errors) matched the pre-refactor baseline exactly; screenshots of four pages were pixel-identical; `uv sync` and `uv run python app.py` work.
 - **Deploy note:** on PythonAnywhere this is `git pull` and Reload; `static/` needs no extra mapping (see `DEPLOY.md`).
-- **Still deferred:** splitting `app.py` into Flask Blueprints (revisit once it passes roughly 900 lines after T-03; it was 879 lines on 2026-09-19, so not yet), and moving the modules into a `coffeeroaster04/` package (needs a coordinated WSGI and `DATA_DIR` change).
+- **Still deferred:** splitting `app.py` into Flask Blueprints (revisited on 2026-12-22 at 948 lines and not needed; see Current status), and moving the modules into a `coffeeroaster04/` package (needs a coordinated WSGI and `DATA_DIR` change).
 
 ---
 
@@ -250,7 +247,7 @@ Completed 2026-09-19 · commit `24ea855` on branch `roaster-selection`. Suite: 3
 
 **Candidates, not scheduled:**
 2. Charge temperature and turning point (time, temperature) — for `preheat_charge` roasters.
-3. Control changes: timestamped fan/heat/drum adjustments, using the roaster's `controls` list. On dial-driven machines the dial sequence is the repeatable part of a roast; a profile-side `control_plan` would mirror this. *(Considered on 2026-09-19 and not selected for now.)*
+3. Control changes: timestamped fan/heat/drum adjustments, using the roaster's `controls` list. On dial-driven machines the dial sequence is the repeatable part of a roast; a profile-side `control_plan` would mirror this. *(Considered on 2026-09-19 and not selected; dropped on 2026-12-22: too tedious to log by hand.)*
 4. Cooling start time.
 
 Each gets its own SPEC entry and its own commit; fields not applicable to a roaster don't appear.
@@ -330,7 +327,7 @@ Completed 2026-09-19 · commit `0652029` on branch `roaster-selection`. Suite: 3
 
 ---
 
-## T-11 [COMPLETE, phone test pending] Mobile optimization
+## T-11 [COMPLETE] Mobile optimization
 
 Built and committed 2026-09-19 · commit `2ff59ad` on branch `mobile-optimization` (branched from `main` at `1d0638d`; merged to `main` with T-12 to T-14, see Current status). Suite: 409 passing (was 398); the browser check is 30 tests (was 22). Queued the same day; nothing needed a decision from you to start, so the open points below were settled with defaults you can reverse.
 
@@ -382,7 +379,7 @@ Completed 2026-09-19 · commit `b18b677` on branch `versioning` (cut from `mobil
 
 ---
 
-## T-13 [COMPLETE, awaiting your own espresso numbers] Espresso profile style
+## T-13 [COMPLETE] Espresso profile style
 
 Completed 2026-09-19 · commit `94dc301` on branch `espresso-style` (cut from `versioning` at `fcdbf69`, so it includes T-11 and T-12; merged to `main` with T-11, T-12 and T-14). Suite: 483 passing (was 432); the browser check is 34 tests (was 31). Released as version **1.3.0** ("Espresso profiles") in `data/release_notes.json`. Queued the same day; you started it without answering the five design points, so I used my leans, listed below.
 
@@ -411,7 +408,7 @@ Completed 2026-09-19 · commit `94dc301` on branch `espresso-style` (cut from `v
 
 ---
 
-## T-14 [COMPLETE, awaiting your read-through] How-to / tutorial
+## T-14 [COMPLETE] How-to / tutorial
 
 Completed 2026-09-19 · commit `e72908b` on branch `how-to` (cut from `espresso-style` at `2cc98ee`, so it includes T-11, T-12 and T-13; merged to `main` with them). Suite: 508 passing (was 483); the browser check is 36 tests (was 34). Released as version **1.4.0** ("How-to guide"). Queued the same day; you started it without answering the open points, so I used my leans.
 
