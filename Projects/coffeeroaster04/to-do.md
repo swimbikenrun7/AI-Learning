@@ -4,7 +4,7 @@ A running list of planned feature updates and their detailed plans.
 
 **How this file relates to the others**
 - `SPEC.md` is the source of truth for *what the app must do* (requirements, constraints, domain rules). This file is *how and in what order* we get there. When an item is completed, its resulting requirements are written into `SPEC.md`, and the item here is collapsed to a short summary.
-- Nothing here is implemented until its status says so. Human review of `git diff` before every commit is part of the process (see `CLAUDE.md`).
+- Nothing here is implemented until its status says so. Work goes on a branch, and Josh merges it into `main` (see `CLAUDE.md`).
 
 **Status tags**
 `[PLANNED]` · `[IN PROGRESS]` · `[PARTLY COMPLETE]` (an item with several parts, some built) · `[COMPLETE]` (with date and commit) · `[DEFERRED]` (considered, deliberately not scheduled)
@@ -15,7 +15,7 @@ A running list of planned feature updates and their detailed plans.
 
 ## Current status (as of 2026-12-22)
 
-- **Maintenance mode.** Crackle is a finished app that Josh uses to log his roasts; it is no longer a learning project (see `CLAUDE.md`). New work here is bug fixes and tidying, each planned with Josh first. Nothing new is scheduled.
+- **Maintenance mode.** Crackle is a finished app that Josh uses to log his roasts; it is no longer a learning project (see `CLAUDE.md`). New work here is bug fixes and tidying. New features and changes to how data is stored are agreed with Josh first. Nothing new is scheduled.
 - **Branches.** Everything through T-14 is on `main`. Branch `crackle-tidy-up` holds the 1.4.1 nan fix, the Ruff cleanup and this refresh, waiting on Josh's merge. Old local feature branches (`roaster-selection`, `mobile-optimization`, `versioning`, `espresso-style`, `how-to`) are merged and can be deleted with `git branch -d <name>`.
 - **Tests and lint.** 473 tests pass without the browser check, plus 36 browser tests where Chromium, Node 22 and the CDN are available. `ruff check .` and `ruff format --check .` are clean. The naive `datetime` rules (DTZ005, DTZ007) are switched off in `pyproject.toml`, since local wall-clock time is used on purpose.
 - **Done:** T-00 through T-06 (1: start condition + ambient temperature), T-08 (calibration report), T-09 (browser check), T-10 (review follow-ups), T-11 (mobile), T-12 (version and release notes), T-13 (espresso style), T-14 (how-to), and the nan validator fix (1.4.1). The app is at version 1.4.1 once `crackle-tidy-up` is merged.
