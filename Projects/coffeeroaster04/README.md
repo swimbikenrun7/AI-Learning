@@ -27,11 +27,12 @@ ruff format --check .    # preview formatting changes without applying them
 | `calculations.py`, `validators.py` | Pure calculation and input-validation functions (no I/O) |
 | `data_persistence.py` | JSON load/save for records, profiles, users, and roasters |
 | `roasters.py` | What comes from a roaster: temperature-unit table, per-roaster settings and limits, the live chart's opening, and the startup migration |
+| `artisan_import.py` | Reads a roast from an Artisan `.alog` file (pure functions, no I/O) |
 | `calibration_report.py` | Read-only report comparing logged roasts with each roaster's stored values (see below) |
 | `email_sender.py` | Verification, password-reset, and feedback emails |
 | `templates/`, `static/` | Jinja2 pages; extracted JS and CSS |
 | `data/` | JSON data. `roasters.json` and `release_notes.json` are tracked; the other files are live data and gitignored |
-| `tests/` | pytest suite; `tests/browser/` drives the pages in headless Chromium (see below) |
+| `tests/` | pytest suite; `tests/browser/` drives the pages in headless Chromium (see below); `tests/artisan_samples/` holds made-up Artisan roasts to try the import with, and the script that makes them |
 
 ## Project documents
 

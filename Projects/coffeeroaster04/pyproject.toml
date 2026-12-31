@@ -25,6 +25,11 @@ dev = [
 pythonpath = ["."]
 testpaths = ["tests"]
 
+[tool.ruff]
+# The live site runs an older Python than this project's (PythonAnywhere: 3.10), so Ruff
+# must not rewrite code into syntax only the newest versions can read.
+target-version = "py310"
+
 [tool.ruff.lint]
 # The app uses local wall-clock time on purpose: roast dates are what the user
 # typed, and token expiry times are written and read on the same server. A
