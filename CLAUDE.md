@@ -9,7 +9,7 @@ The only live project here is Crackle (`Projects/coffeeroaster04/`), a Flask app
 ## Crackle: what to work on
 - It is a finished app in maintenance. Fix bugs, tidy loose ends, and refactor when that makes it easier to maintain.
 - Ask before adding a feature or changing how data is stored.
-- Not planned: a log of fan and heat changes during a roast, roaster-native profile formats, and splitting `app.py` into Blueprints.
+- Not planned: logging fan and heat changes by hand (they come in with an Artisan import), roaster-native profile formats, and splitting `app.py` into Blueprints.
 
 ## Crackle: check your work
 Run these from `Projects/coffeeroaster04/`. All must pass before a merge.

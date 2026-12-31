@@ -17,9 +17,12 @@ from flask import (
     session,
     url_for,
 )
+from itsdangerous import BadSignature, URLSafeSerializer
+from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import calculations as calc
+from artisan_import import MAX_FILE_BYTES, ArtisanFileError, read_artisan_roast
 from data_persistence import (
     load_release_notes,
     load_roast_profiles,
@@ -84,6 +87,8 @@ ROAST_TABLE_COLUMNS = [
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
+# Room for the largest roast file and the form around it; nothing else here is this big.
+app.config["MAX_CONTENT_LENGTH"] = MAX_FILE_BYTES + 100_000
 
 
 def format_release_date(iso_date):
@@ -100,7 +105,14 @@ def format_optional_mm_ss(total_seconds):
     return format_mm_ss(total_seconds) if total_seconds is not None else ""
 
 
+def format_optional_weight(grams):
+    return f"{grams:.1f}".removesuffix(".0") if grams is not None else ""
+
+
 DEFAULT_ROASTER_ID = "fresh-roast-sr800"
+MAX_IMPORTED_GREEN_WEIGHT_G = (
+    100_000  # an upper bound for typing errors, not a real batch
+)
 
 roast_records = load_roast_records()
 roast_profiles = load_roast_profiles()
@@ -747,6 +759,225 @@ def add_roast(profile_id):
         target_temps=target_temps,
         target_first_crack=target_first_crack,
         target_development_time=target_development_time,
+        values=values,
+        error=error,
+    )
+
+
+def _own_artisan_roasts():
+    """This account's roasts that came from Artisan, newest import last."""
+    return [
+        (record_id, record)
+        for record_id, record in roast_records.items()
+        if record.get("owner") == session["user_email"] and record.get("artisan")
+    ]
+
+
+def _already_imported(roast):
+    """The id of the record this Artisan roast was saved as, or None."""
+    for record_id, record in _own_artisan_roasts():
+        if record["artisan"]["id"] == roast["id"]:
+            return record_id
+    return None
+
+
+def _likely_roaster(roast):
+    """The roaster this file is probably from: last time's answer, else the same name."""
+    machine = roast["roaster"].lower()
+    if not machine:
+        return ""
+    for _record_id, record in reversed(_own_artisan_roasts()):
+        if (
+            record["artisan"]["roaster"].lower() == machine
+            and record.get("roaster_id") in roasters
+        ):
+            return record["roaster_id"]
+    for roaster_id, roaster in roasters.items():
+        if roaster["name"].lower() == machine:
+            return roaster_id
+    return ""
+
+
+def _import_serializer():
+    # The roast travels through the review form signed, so what is saved is what was read
+    # from the file, with nothing kept on the server for a review that is abandoned.
+    return URLSafeSerializer(app.secret_key, salt="artisan-import")
+
+
+def _imported_record(roast, values):
+    """The record to save for a reviewed Artisan roast. Raises ValueError on bad input.
+
+    A roaster's limits describe what its profiles and the Add Roast form accept. This roast
+    already happened, so only impossible values are refused.
+    """
+    date = validate_date(values["date"])
+    bean_name = validate_bean_name(values["bean_name"])
+    roaster_id = validate_roaster_id(values["roaster_id"], roasters, required=True)
+    style = validate_profile_style(
+        values["style"], PROFILE_STYLES, DEFAULT_PROFILE_STYLE
+    )
+    profile = None
+    if values["profile_id"]:
+        profile = roast_profiles.get(values["profile_id"])
+        if profile is None or profile.get("owner") != session["user_email"]:
+            raise ValueError("Choose a roast profile from the list, or none.")
+        if profile.get("roaster_id") != roaster_id:
+            raise ValueError(
+                "That roast profile is for another roaster. Choose one for this roaster, "
+                "or none."
+            )
+        if profile_settings(profile)["temp_unit"] != roast["temp_unit"]:
+            raise ValueError(
+                "That roast profile and this roast are in different temperature units, so "
+                "they can't be compared. Choose another profile, or none."
+            )
+        style = profile_style(profile)
+    green_weight = validate_green_weight(
+        values["green_weight"], 1, MAX_IMPORTED_GREEN_WEIGHT_G
+    )
+    finished_weight = validate_finished_weight(
+        values["finished_weight"], green_weight, 1
+    )
+    time_of_first_crack = validate_first_crack(
+        values["first_crack"], roast["total_roast_time"], 1
+    )
+
+    # One row per minute, like every other roast; the longer of the roast and its profile.
+    actual_temps = roast["minute_temps"]
+    target_temps = calc.fill_forward(profile.get("temps") or []) if profile else []
+    rows = max(len(actual_temps), len(target_temps))
+    return {
+        "date": date,
+        "bean_name": bean_name,
+        "bean_origin": "",
+        "bean_variety": "",
+        "bean_process": "",
+        "start_condition": None,
+        "ambient_temp": roast["ambient_temp"],
+        "green_weight": green_weight,
+        "finished_weight": finished_weight,
+        "total_roast_time": roast["total_roast_time"],
+        "time_of_first_crack": time_of_first_crack,
+        "roast_profile_id": values["profile_id"] or None,
+        "roaster_id": roaster_id,
+        "profile_style": style,
+        "temp_unit": roast["temp_unit"],
+        "target_temps": target_temps + [None] * (rows - len(target_temps)),
+        "actual_temps": actual_temps + [None] * (rows - len(actual_temps)),
+        "artisan": {
+            key: roast[key]
+            for key in (
+                "id",
+                "roaster",
+                "beans",
+                "notes",
+                "dry_end",
+                "curve",
+                "controls",
+            )
+        },
+        "owner": session["user_email"],
+    }
+
+
+IMPORT_FIELDS = (
+    "date",
+    "bean_name",
+    "green_weight",
+    "finished_weight",
+    "first_crack",
+    "roaster_id",
+    "profile_id",
+    "style",
+)
+
+
+def _review_values(roast):
+    """The review form's starting values: what the file says, blank where it says nothing."""
+    return {
+        "date": roast["date"] or "",
+        "bean_name": roast["title"] or roast["beans"],
+        "green_weight": format_optional_weight(roast["green_weight"]),
+        "finished_weight": format_optional_weight(roast["finished_weight"]),
+        "first_crack": format_optional_mm_ss(roast["time_of_first_crack"]),
+        "roaster_id": _likely_roaster(roast),
+        "profile_id": "",
+        "style": DEFAULT_PROFILE_STYLE,
+    }
+
+
+def _choose_roast_file(error=None, existing_id=None):
+    return render_template(
+        "import_roast.html", roast=None, error=error, existing_id=existing_id
+    )
+
+
+@app.route("/roasts/import", methods=["GET", "POST"])
+@login_required
+def import_roast():
+    """Log a roast from an Artisan file: choose the file, review what it says, save."""
+    if request.method == "GET":
+        return _choose_roast_file()
+
+    try:
+        upload = request.files.get("roast_file")
+        signed_roast = request.form.get("roast")
+    except RequestEntityTooLarge:
+        return _choose_roast_file("This file is too big to be a single roast.")
+
+    reviewed = signed_roast is not None
+    if reviewed:
+        try:
+            roast = _import_serializer().loads(signed_roast)
+        except BadSignature:
+            return _choose_roast_file("That review has expired. Choose the file again.")
+        values = {field: request.form.get(field, "").strip() for field in IMPORT_FIELDS}
+    else:
+        if upload is None or not upload.filename:
+            return _choose_roast_file("Choose the .alog file that Artisan saved.")
+        try:
+            roast = read_artisan_roast(upload.read())
+        except ArtisanFileError as exc:
+            return _choose_roast_file(str(exc))
+        units = TEMP_UNITS[roast["temp_unit"]]
+        ambient = roast["ambient_temp"]
+        if ambient is not None and not (
+            units["ambient_min"] <= ambient <= units["ambient_max"]
+        ):
+            roast["ambient_temp"] = None
+        signed_roast = _import_serializer().dumps(roast)
+        values = _review_values(roast)
+
+    existing_id = _already_imported(roast)
+    if existing_id:
+        return _choose_roast_file("You have already imported this roast.", existing_id)
+
+    error = None
+    if reviewed:
+        try:
+            record = _imported_record(roast, values)
+        except ValueError as exc:
+            error = str(exc)
+        else:
+            record_id = str(uuid.uuid4())
+            roast_records[record_id] = record
+            save_roast_records(roast_records)
+            return redirect(url_for("roast_detail", record_id=record_id))
+
+    return render_template(
+        "import_roast.html",
+        roast=roast,
+        signed_roast=signed_roast,
+        units=TEMP_UNITS[roast["temp_unit"]],
+        total_roast_time=format_mm_ss(roast["total_roast_time"]),
+        roaster_options=sorted_roasters(),
+        style_options=PROFILE_STYLES,
+        # A profile in another unit could never be compared with this roast.
+        profile_options=[
+            (profile_id, profile)
+            for profile_id, profile in sorted_profiles()
+            if profile_settings(profile)["temp_unit"] == roast["temp_unit"]
+        ],
         values=values,
         error=error,
     )

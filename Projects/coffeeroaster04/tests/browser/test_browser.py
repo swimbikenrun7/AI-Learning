@@ -658,6 +658,19 @@ class TestBrowser(unittest.TestCase):
         self.assertIsNone(page["tableRows"])
         self.assertTrue(page["showsRoaster"])
 
+    # ---- Import from Artisan ----
+    def test_an_artisan_file_is_reviewed_and_saved(self):
+        page = self.scenario("importRoast")
+        self.assertEqual(page["review"]["beanName"], "Sample: Café Aurora, natural")
+        self.assertIn("Total roast time 10:08", page["review"]["summary"])
+        self.assertIn("Air (4), Drum (1), Burner (5)", page["review"]["summary"])
+        self.assertRegex(page["path"], r"^/roasts/[0-9a-f-]{36}$")
+        self.assertIn("Sample: Café Aurora, natural", page["heading"])
+        self.assertTrue(page["showsRoaster"])
+        self.assertEqual(page["tableRows"], 10)
+        self.assertTrue(page["hasCelsius"])
+        self.assertFalse(page["hasFahrenheit"])
+
     # ---- Phone-sized screens ----
     PHONE_PAGES = (
         "phoneAddRoast",
@@ -672,6 +685,8 @@ class TestBrowser(unittest.TestCase):
         "phoneAbout",
         "phoneWhatsNew",
         "phoneHelp",
+        "phoneImport",
+        "phoneImportReview",
     )
 
     def test_every_page_lays_out_at_phone_width(self):
@@ -684,6 +699,9 @@ class TestBrowser(unittest.TestCase):
                 # Without the viewport tag a phone lays a page out at 980 px and shrinks it.
                 self.assertEqual(page["layoutWidth"], 390)
                 self.assertFalse(page["pageScrollsSideways"])
+
+    def test_the_phone_import_review_really_was_the_review(self):
+        self.assertTrue(self.scenario("phoneImportReview")["reviewing"])
 
     def test_phone_fields_and_buttons_are_big_enough_to_type_in_and_tap(self):
         for name in self.PHONE_PAGES:
@@ -734,7 +752,7 @@ class TestBrowser(unittest.TestCase):
     def test_the_how_to_loads_and_its_contents_links_scroll_to_their_sections(self):
         page = self.scenario("help")
         self.assertEqual(page["title"], "How to use Crackle")
-        self.assertEqual(len(page["sections"]), 9)
+        self.assertEqual(len(page["sections"]), 10)
         self.assertIn("Help", page["footer"])
         clicked = page["afterContentsClick"]
         self.assertEqual(clicked["hash"], "#glossary")

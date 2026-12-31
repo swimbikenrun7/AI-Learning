@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.5.0",
+    "date": "2026-12-30",
+    "title": "Import roasts from Artisan",
+    "changes": [
+      "If you roast with Artisan, log a roast from the file it saves: press Import from Artisan on the roast list, check what it says, and save. Weights, times and temperatures come from the file.",
+      "Crackle asks only for what the file leaves out, such as the finished weight, and won't import the same roast twice.",
+      "Saving is safer: if a save is interrupted, the roasts you already have are untouched."
+    ]
+  },
+  {
     "version": "1.4.1",
     "date": "2026-12-22",
     "title": "Stricter number checks",
