@@ -264,6 +264,7 @@ Roast records must persist between program executions.
 The application will use JSON for storage, in this project's own `data/` folder (seeded from coffeeroaster03's existing `roast_records.json` and `roast_profiles.json` as starting data).
 The stored representation of dates must be clearly defined and consistently converted to/from the internal Python date representation.
 Existing roast records must not be silently discarded when a new roast is added.
+A save shall replace a data file in one step: the new contents are written to a temporary file beside it and then swapped in, so a save that is interrupted or fails (a crash, a full disk) leaves the previous file exactly as it was. The files' contents and layout are unchanged.
 Do not store calculated values in JSON.
 Before serving any page, the application shall check the JSON files and if corrupted, notify the user and stop rather than serving stale or partial data.
 

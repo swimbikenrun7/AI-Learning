@@ -6,3 +6,5 @@
 data/roast_records.json
 data/roast_profiles.json
 data/users.json
+# A save in progress (see data_persistence._save_json); left behind only if the app is killed mid-save.
+data/*.tmp

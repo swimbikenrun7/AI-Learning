@@ -1,6 +1,7 @@
 import json
 import os
 import sys
+import uuid
 from datetime import datetime
 from pathlib import Path
 
@@ -10,6 +11,28 @@ ROAST_PROFILES_PATH = DATA_DIR / "roast_profiles.json"
 USERS_PATH = DATA_DIR / "users.json"
 ROASTERS_PATH = DATA_DIR / "roasters.json"
 RELEASE_NOTES_PATH = DATA_DIR / "release_notes.json"
+
+
+def _save_json(path, data):
+    """Write data to path so that an interrupted save never damages the saved file.
+
+    The new contents go to a temporary file beside the real one, which then replaces it
+    in a single step: a crash, a full disk, or data that can't be written leaves the
+    previous file exactly as it was.
+    """
+    # The real file, in case the path is a link to it.
+    path = Path(path).resolve()
+    os.makedirs(path.parent, exist_ok=True)
+    temporary = path.with_name(f"{path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        with open(temporary, "w") as file:
+            json.dump(data, file, indent=4)
+            file.flush()
+            os.fsync(file.fileno())
+        os.replace(temporary, path)
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        raise
 
 
 def load_roast_records():
@@ -31,9 +54,7 @@ def load_roast_records():
 
 
 def save_roast_records(records):
-    os.makedirs(DATA_DIR, exist_ok=True)
-    with open(ROAST_RECORDS_PATH, "w") as file:
-        json.dump(records, file, indent=4)
+    _save_json(ROAST_RECORDS_PATH, records)
 
 
 def load_roast_profiles():
@@ -50,9 +71,7 @@ def load_roast_profiles():
 
 
 def save_roast_profiles(profiles):
-    os.makedirs(DATA_DIR, exist_ok=True)
-    with open(ROAST_PROFILES_PATH, "w") as file:
-        json.dump(profiles, file, indent=4)
+    _save_json(ROAST_PROFILES_PATH, profiles)
 
 
 def load_users():
@@ -67,9 +86,7 @@ def load_users():
 
 
 def save_users(users):
-    os.makedirs(DATA_DIR, exist_ok=True)
-    with open(USERS_PATH, "w") as file:
-        json.dump(users, file, indent=4)
+    _save_json(USERS_PATH, users)
 
 
 def load_roasters():
