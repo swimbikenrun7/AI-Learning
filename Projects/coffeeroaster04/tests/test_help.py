@@ -129,6 +129,7 @@ class TestContextualLinks(HelpTestCase):
             "profile_form.html": ("wizard",),
             "add_roast.html": ("logging",),
             "roast_detail.html": ("reading",),
+            "import_roast.html": ("artisan",),
         }
         for name, anchors in expected.items():
             source = (TEMPLATES / name).read_text()
@@ -209,6 +210,15 @@ class TestItMatchesTheApp(HelpTestCase):
         self.assertIn("cupping notes", self.text)
         self.assertIn("Export CSV", read("templates/roasts.html"))
         self.assertIn("Export CSV", self.text)
+
+    def test_the_import_labels(self):
+        page = read("templates/import_roast.html")
+        for label in ("Continue", "Save roast"):
+            with self.subTest(label=label):
+                self.assertIn(f">{label}<", page)
+                self.assertIn(label, self.text)
+        self.assertIn(">Import from Artisan<", read("templates/roasts.html"))
+        self.assertIn("Import from Artisan", self.text)
 
     def test_the_style_names(self):
         for label in app.PROFILE_STYLES.values():

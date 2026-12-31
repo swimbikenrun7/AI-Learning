@@ -658,6 +658,45 @@ class TestBrowser(unittest.TestCase):
         self.assertIsNone(page["tableRows"])
         self.assertTrue(page["showsRoaster"])
 
+    # ---- Import from Artisan ----
+    def test_an_artisan_file_is_reviewed_and_saved(self):
+        page = self.scenario("importRoast")
+        self.assertEqual(page["review"]["beanName"], "Sample: Café Aurora, natural")
+        self.assertIn("Total roast time 10:08", page["review"]["summary"])
+        self.assertIn("Air (4), Drum (1), Burner (5)", page["review"]["summary"])
+        self.assertRegex(page["path"], r"^/roasts/[0-9a-f-]{36}$")
+        self.assertIn("Sample: Café Aurora, natural", page["heading"])
+        self.assertTrue(page["showsRoaster"])
+        self.assertEqual(page["tableRows"], 10)
+        self.assertTrue(page["hasCelsius"])
+        self.assertFalse(page["hasFahrenheit"])
+
+    def test_an_imported_roast_draws_its_whole_curve_and_its_controls(self):
+        page = self.scenario("importRoast")
+        self.assertFalse(page["hasTempChart"])  # the once-a-minute chart is replaced
+        self.assertTrue(page["rorDrawn"])
+        curve, controls = page["curve"], page["controls"]
+        self.assertEqual(curve["labels"], ["Beans (°C)", "Air (°C)"])
+        self.assertEqual(page["curveYTitle"], "Temperature (°C)")
+        self.assertGreater(curve["points"][0], 100)
+        self.assertEqual([point["x"] for point in curve["first"]], [0, 0])
+        self.assertEqual([round(point["x"]) for point in curve["last"]], [608, 608])
+        self.assertEqual(curve["ticks"], [f"{minute}:00" for minute in range(11)])
+        self.assertEqual(controls["labels"], ["Air (%)", "Drum (%)", "Burner (%)"])
+        self.assertEqual([point["y"] for point in controls["first"]], [30, 70, 80])
+        # The last setting is drawn on to the end of the roast.
+        self.assertEqual(
+            [(point["x"], point["y"]) for point in controls["last"]],
+            [(608, 70), (608, 70), (608, 60)],
+        )
+        # The same left edge and time scale, so a change lines up with the curve above.
+        self.assertEqual(curve["plot"], controls["plot"])
+
+    def test_an_imported_roast_with_dropouts_leaves_gaps_in_its_curve(self):
+        page = self.scenario("phoneImportedRoast")
+        self.assertTrue(page["curveDrawn"])
+        self.assertGreater(page["gaps"], 0)
+
     # ---- Phone-sized screens ----
     PHONE_PAGES = (
         "phoneAddRoast",
@@ -672,6 +711,9 @@ class TestBrowser(unittest.TestCase):
         "phoneAbout",
         "phoneWhatsNew",
         "phoneHelp",
+        "phoneImport",
+        "phoneImportReview",
+        "phoneImportedRoast",
     )
 
     def test_every_page_lays_out_at_phone_width(self):
@@ -684,6 +726,9 @@ class TestBrowser(unittest.TestCase):
                 # Without the viewport tag a phone lays a page out at 980 px and shrinks it.
                 self.assertEqual(page["layoutWidth"], 390)
                 self.assertFalse(page["pageScrollsSideways"])
+
+    def test_the_phone_import_review_really_was_the_review(self):
+        self.assertTrue(self.scenario("phoneImportReview")["reviewing"])
 
     def test_phone_fields_and_buttons_are_big_enough_to_type_in_and_tap(self):
         for name in self.PHONE_PAGES:
@@ -734,7 +779,7 @@ class TestBrowser(unittest.TestCase):
     def test_the_how_to_loads_and_its_contents_links_scroll_to_their_sections(self):
         page = self.scenario("help")
         self.assertEqual(page["title"], "How to use Crackle")
-        self.assertEqual(len(page["sections"]), 9)
+        self.assertEqual(len(page["sections"]), 10)
         self.assertIn("Help", page["footer"])
         clicked = page["afterContentsClick"]
         self.assertEqual(clicked["hash"], "#glossary")

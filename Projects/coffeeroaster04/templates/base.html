@@ -88,12 +88,14 @@
       h1 { font-size: 1.5rem; }
       /* Phones: 16px text stops iOS zooming the page when a field is focused, and 44px is a
          comfortable fingertip target. The header's account block may wrap under the name. */
-      input[type="text"], input[type="password"], input[type="email"], input[type="number"], select, textarea {
+      input[type="text"], input[type="password"], input[type="email"], input[type="number"], input[type="file"], select, textarea {
         font-size: 1rem;
         min-height: 44px;
         box-sizing: border-box;
       }
       .btn { min-height: 44px; }
+      /* A link styled as a button centers its text like the real buttons beside it. */
+      a.btn { display: inline-flex; align-items: center; box-sizing: border-box; }
       /* Vertical padding on an inline link grows its tap area without moving any text. */
       .page a:not(.btn), .site-header a, .site-footer a { padding-block: 0.65rem; }
       .site-header__account button { padding-block: 0.65rem; }

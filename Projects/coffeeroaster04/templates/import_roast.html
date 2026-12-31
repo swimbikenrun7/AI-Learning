@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Import from Artisan{% endblock %}
+{% block content %}
+  <button class="btn btn--ghost back-link" onclick="window.location='{{ "/roasts/import" if roast else "/roasts" }}'">&larr; {{ "Choose another file" if roast else "Back to roasts" }}</button>
+  <h1>Import from Artisan</h1>
+
+  {% if error %}
+    <p class="import-error" role="alert" style="color: var(--color-danger);">{{ error }}{% if existing_id %} <a href="/roasts/{{ existing_id }}">Open it</a>, or delete it there first to import it again.{% endif %}</p>
+  {% endif %}
+
+  {% if not roast %}
+    <p>Artisan saves each roast as a file whose name ends in <strong>.alog</strong>. Choose one, and you can check what it says before anything is saved. <a class="help-link" href="/help#artisan" title="How importing works">? How importing works</a></p>
+    <form method="post" action="/roasts/import" enctype="multipart/form-data">
+      <p>
+        <label>Artisan roast file<br>
+          <input type="file" name="roast_file" required>
+        </label>
+      </p>
+      <button class="btn btn--primary" type="submit">Continue</button>
+    </form>
+  {% else %}
+    <p>Check the roast, fill in anything that's blank, then save it. <a class="help-link" href="/help#artisan" title="How importing works">? How importing works</a></p>
+    <table class="import-summary">
+      <tbody>
+        <tr><th>Total roast time</th><td>{{ total_roast_time }}</td></tr>
+        {% if roast.roaster %}<tr><th>Roaster in the file</th><td>{{ roast.roaster }}</td></tr>{% endif %}
+        {% if roast.beans and roast.beans != values.bean_name %}<tr><th>Beans in the file</th><td>{{ roast.beans }}</td></tr>{% endif %}
+        <tr><th>Temperatures</th><td>{{ roast.curve.times|length }} readings, in {{ units.symbol }}</td></tr>
+        <tr><th>Control changes</th><td>{% for control in roast.controls %}{{ control.name }} ({{ control.changes|length }}){{ ", " if not loop.last }}{% else %}none recorded{% endfor %}</td></tr>
+      </tbody>
+    </table>
+
+    <form method="post" action="/roasts/import">
+      <input type="hidden" name="roast" value="{{ signed_roast }}">
+      <p>
+        <label>Bean name<br>
+          <input type="text" name="bean_name" value="{{ values.bean_name }}" required>
+        </label>
+      </p>
+      <p>
+        <label>Date (MM/DD/YYYY)<br>
+          <input type="text" name="date" value="{{ values.date }}" required>
+        </label>
+      </p>
+      <p>
+        <label>Roaster<br>
+          <select name="roaster_id" required>
+            <option value="">&mdash; Select a roaster &mdash;</option>
+            {% for roaster_id, roaster in roaster_options %}
+              <option value="{{ roaster_id }}"{{ " selected" if roaster_id == values.roaster_id }}>{{ roaster.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </p>
+      <p>
+        <label>Green weight (g)<br>
+          <input type="text" inputmode="decimal" name="green_weight" value="{{ values.green_weight }}" required>
+        </label>
+        {% if roast.green_weight is none %}<br><small>Not in the file.</small>{% endif %}
+      </p>
+      <p>
+        <label>Finished weight (g)<br>
+          <input type="text" inputmode="decimal" name="finished_weight" value="{{ values.finished_weight }}" required>
+        </label>
+        {% if roast.finished_weight is none %}<br><small>Not in the file. Weigh the roasted beans and enter it here.</small>{% endif %}
+      </p>
+      <p>
+        <label>Time of first crack (MM:SS)<br>
+          <input type="text" name="first_crack" value="{{ values.first_crack }}" required>
+        </label>
+        {% if roast.time_of_first_crack is none %}<br><small>Not marked in the file. Enter the time from when the beans went in.</small>{% endif %}
+      </p>
+      <p>
+        <label>Compare with a roast profile (optional)<br>
+          <select name="profile_id">
+            <option value="">&mdash; None &mdash;</option>
+            {% for profile_id, profile in profile_options %}
+              <option value="{{ profile_id }}"{{ " selected" if profile_id == values.profile_id }}>{{ profile.name }}{% if roaster_name(profile) %} ({{ roaster_name(profile) }}){% endif %}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </p>
+      <p>
+        <label>Style<br>
+          <select name="style">
+            {% for style_key, style_name in style_options.items() %}
+              <option value="{{ style_key }}"{{ " selected" if style_key == values.style }}>{{ style_name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <br><small>If you choose a profile, its own style is used.</small>
+      </p>
+      <button class="btn btn--primary" type="submit">Save roast</button>
+    </form>
+  {% endif %}
+{% endblock %}

@@ -7,7 +7,10 @@
 // console problems (exceptions, console errors/warnings, failed loads) seen while it ran,
 // and a scenario that throws is recorded as {error} so one failure doesn't hide the rest.
 
+import { fileURLToPath } from "node:url";
+
 const [, , debugPort, baseUrl] = process.argv;
+const SAMPLES = fileURLToPath(new URL("../artisan_samples/", import.meta.url));
 
 const targets = await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json();
 const ws = new WebSocket(targets.find((t) => t.type === "page").webSocketDebuggerUrl);
@@ -434,6 +437,49 @@ await scenario("submitRoast", async () => {
   };
 });
 
+// ---- Import from Artisan: choose a made-up file, review it, save it ----
+async function reviewArtisanFile(name) {
+  await visit("/roasts/import");
+  const { root } = await send("DOM.getDocument");
+  const { nodeId } = await send("DOM.querySelector", { nodeId: root.nodeId, selector: "[name=roast_file]" });
+  await send("DOM.setFileInputFiles", { nodeId, files: [SAMPLES + name] });
+  await clickAndWaitForLoad(".page form button[type=submit]");
+}
+
+await scenario("importRoast", async () => {
+  await reviewArtisanFile("kaleido-complete.alog");
+  const review = {
+    beanName: await ev("document.querySelector('[name=bean_name]').value"),
+    summary: await ev("document.querySelector('.import-summary').innerText.replace(/\\s+/g, ' ')"),
+  };
+  await ev(`document.querySelector('[name=roaster_id]').value = 'kaleido-sniper-m10'`);
+  await clickAndWaitForLoad(".page form button[type=submit]");
+  return {
+    review,
+    path: await ev("location.pathname"),
+    heading: await ev("document.querySelector('h1').textContent.trim()"),
+    ...(await roastDetail(await ev("location.pathname"))),
+    ...(await ev(`(() => {
+      const curve = Chart.getChart('curve-chart');
+      const controls = Chart.getChart('controls-chart');
+      const describe = (chart) => ({
+        labels: chart.data.datasets.map((d) => d.label),
+        first: chart.data.datasets.map((d) => d.data[0]),
+        last: chart.data.datasets.map((d) => d.data[d.data.length - 1]),
+        points: chart.data.datasets.map((d) => d.data.length),
+        ticks: chart.scales.x.ticks.map((t) => t.label),
+        plot: [Math.round(chart.chartArea.left), Math.round(chart.scales.x.max)],
+      });
+      return {
+        curve: describe(curve),
+        controls: describe(controls),
+        curveYTitle: curve.options.scales.y.title.text,
+        rorDrawn: !!Chart.getChart('ror-chart'),
+      };
+    })()`)),
+  };
+});
+
 // ---- Phone-sized screens (T-11): a 390 x 844 touch device, which honors the viewport tag ----
 await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
 await send("Emulation.setTouchEmulationEnabled", { enabled: true });
@@ -441,6 +487,10 @@ await send("Emulation.setTouchEmulationEnabled", { enabled: true });
 async function phonePage(path, action) {
   await visit(path);
   if (action) await ev(action);
+  return phoneLayout();
+}
+
+function phoneLayout() {
   return ev(`(() => {
     const visible = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !el.closest('[hidden]') && getComputedStyle(el).visibility !== 'hidden'; };
     const controls = [...document.querySelectorAll('input:not([type=hidden]):not([type=checkbox]), select, textarea, .btn, .timer-btn, .mark-first-crack-btn, .star-btn, .profile-card__star-btn')].filter(visible);
@@ -476,6 +526,22 @@ await scenario("phoneProfileForm", () => phonePage("/profiles/new?roaster=fresh-
 await scenario("phoneAbout", () => phonePage("/about"));
 await scenario("phoneWhatsNew", () => phonePage("/whats-new"));
 await scenario("phoneHelp", () => phonePage("/help"));
+await scenario("phoneImport", () => phonePage("/roasts/import"));
+await scenario("phoneImportReview", async () => {
+  await reviewArtisanFile("bullet-gaps.alog");
+  return { ...(await phoneLayout()), reviewing: await ev("!!document.querySelector('[name=bean_name]')") };
+});
+await scenario("phoneImportedRoast", async () => {
+  await reviewArtisanFile("bullet-gaps.alog");
+  await ev("document.querySelector('[name=finished_weight]').value = '428'");
+  await ev("document.querySelector('[name=first_crack]').value = '9:50'");
+  await clickAndWaitForLoad(".page form button[type=submit]");
+  return {
+    ...(await phoneLayout()),
+    curveDrawn: await ev("!!Chart.getChart('curve-chart') && !!Chart.getChart('controls-chart')"),
+    gaps: await ev("Chart.getChart('curve-chart').data.datasets[0].data.filter((p) => p.y === null).length"),
+  };
+});
 
 // A tablet is wider than the 640 px phone breakpoint, so Add Roast keeps its two-column layout
 // there with a narrow form column.

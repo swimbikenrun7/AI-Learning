@@ -4,7 +4,7 @@
 Record coffee roasting sessions and calculate basic roast metrics in Python, presented through a browser-based UI instead of a terminal UI. This is an independent iteration of the coffeeroaster exercise (see coffeeroaster01-03); it carries forward the calculation and persistence logic from coffeeroaster03 and replaces only the UI layer.
 
 ## Implementation Phases
-This SPEC describes the full feature set, carried forward from coffeeroaster03 and extended. It was built in phases, each requested explicitly; Phases 1 through 15 are built; Phase 16 (the how-to page) is in progress and is the current one. `to-do.md` tracks what was built for Phases 11 to 16 and what is still open.
+This SPEC describes the full feature set, carried forward from coffeeroaster03 and extended. It was built in phases, each requested explicitly; Phases 1 through 17 are built. `to-do.md` tracks what was built for Phases 11 to 17 and what is still open.
 
 - **Phase 1**: View roasts (read-only table) and a roast detail page with a temperature chart. Uses data seeded from coffeeroaster03's existing JSON files.
 - **Phase 2**: Add roast form.
@@ -21,7 +21,8 @@ This SPEC describes the full feature set, carried forward from coffeeroaster03 a
 - **Phase 13**: Mobile optimization. Every page is usable on a phone without zooming or scrolling the page sideways, and Add Roast puts the timer and First Crack button first. See "Phone-sized screens" under User Interface.
 - **Phase 14**: App version and release notes. The app has a version number, shown in every page's footer, and a public What's new page listing what changed in each version in plain language. See "Versions and release notes".
 - **Phase 15**: Profile styles. A profile is for drip (filter, as every profile was before) or for espresso, chosen with the roaster when it is created and locked afterward; the wizard gives espresso a longer development. See "Profile styles" under Roast Profiles.
-- **Phase 16 (current)**: How-to page. A public page that walks a new user through the app in plain language, with a glossary, linked from every page and from the pages it describes. See "How-to page".
+- **Phase 16**: How-to page. A public page that walks a new user through the app in plain language, with a glossary, linked from every page and from the pages it describes. See "How-to page".
+- **Phase 17**: Artisan import. A roast recorded by the Artisan program is logged from the file it saves, after a review that asks only for what the file lacks. See "Artisan import".
 
 ## Requirements
 The code shall have a separate module for calculations (`calculations.py`, carried forward from coffeeroaster03 unchanged).
@@ -264,6 +265,7 @@ Roast records must persist between program executions.
 The application will use JSON for storage, in this project's own `data/` folder (seeded from coffeeroaster03's existing `roast_records.json` and `roast_profiles.json` as starting data).
 The stored representation of dates must be clearly defined and consistently converted to/from the internal Python date representation.
 Existing roast records must not be silently discarded when a new roast is added.
+A save shall replace a data file in one step: the new contents are written to a temporary file beside it and then swapped in, so a save that is interrupted or fails (a crash, a full disk) leaves the previous file exactly as it was. The files' contents and layout are unchanged.
 Do not store calculated values in JSON.
 Before serving any page, the application shall check the JSON files and if corrupted, notify the user and stop rather than serving stale or partial data.
 
@@ -340,13 +342,30 @@ The first entries (0.1.0 through 1.0.0) were written afterward, on 2026-09-19, f
 ## How-to page **(Phase 16)**
 
 ### Requirements
-A public `/help` page (reachable logged out, like `/about`) explains the app in plain language, in the order a user meets it: getting started (the four-step flow: choose the roaster and style, make a profile, log a roast, read the result), roast profiles, the profile wizard, drip or espresso, logging a roast (before, during, and after, including the timer, First Crack Now!, and the pull countdown), using it on a phone, reading roasts (the list, the roast page, the roast-level table, cupping notes), a glossary, and where to send feedback. It opens with a contents list linking to each section.
+A public `/help` page (reachable logged out, like `/about`) explains the app in plain language, in the order a user meets it: getting started (the four-step flow: choose the roaster and style, make a profile, log a roast, read the result), roast profiles, the profile wizard, drip or espresso, logging a roast (before, during, and after, including the timer, First Crack Now!, and the pull countdown), importing from Artisan, using it on a phone, reading roasts (the list, the roast page, the roast-level table, cupping notes), a glossary, and where to send feedback. It opens with a contents list linking to each section.
 It is linked as "Help" from the footer of every page, from the home page ("New here?"), and by small "?" links from the pages it describes: the roaster chooser (to "Roast profiles" and "Drip or espresso"), the profile form's wizard, Add Roast, and the roast page.
 
 ### Constraints
 It describes only what the app does, and names each button, field, and message as the app shows it. Tests tie it to the app so it cannot go stale silently: every label it names must appear in the template or script that writes it (a word inside a longer name does not count), its roast-level table must agree with `classify_roast` at every boundary, every link into it must point at a section that exists, and every section must be in the contents list. It writes no temperature-unit symbol (the unit guard applies), quotes no counts that would drift, and uses no screenshots, which go stale with every change to the interface.
 A change to the flow it describes updates the page in the same change.
 Not part of this phase: a first-run walkthrough or tooltips over the real pages.
+
+## Artisan import **(Phase 17)**
+
+### Requirements
+`/roasts/import` (login required; linked from the roast list and the Add roast profile picker) logs a roast from an Artisan `.alog` file in two steps: choose the file, then review what it says and save. Nothing is saved before the review.
+`artisan_import.py` reads the file: pure functions from bytes to a plain dict, with no Flask and no I/O. An `.alog` file is a Python dictionary written as text, and it is read with `ast.literal_eval`, which never runs code. A file that is not one, is damaged, is over 2 MB, has no CHARGE or DROP mark, or has no bean temperatures is refused with a message that says why and, where the user can fix it in Artisan, how.
+Everything is timed from CHARGE; readings after DROP are left out. From the file come the date, title, beans, machine name, roasting notes, temperature unit, ambient temperature, green and finished weight (g, kg, lb or oz, stored in grams), total roast time, first crack, end of drying, the bean and air temperatures about every 5 seconds, and each control's changes (Artisan's own four: normally air, drum, damper and burner, by whatever names the user gave them). The last setting made before CHARGE is the setting the roast began with.
+The review form is filled in from the file. The user must supply a bean name, date, roaster, green and finished weight, and first crack when the file lacks them, and may change them when it doesn't. The roaster is preselected when this account last imported a file from the same machine, or when the names match. A roast profile is optional; it must belong to the chosen roaster and be in the file's temperature unit, and it gives the roast its targets and style.
+The roast is saved as an ordinary record, with the bean temperature at each whole minute as its actual temperatures, so the list, the CSV, the roast page and the calibration report need no special case. The roast page draws an imported roast's whole curve in place of the once-a-minute temperature chart: beans, air and, when a profile was chosen, its targets, with a dashed line at the end of drying and at first crack. Directly under it, on the same time axis, a second chart steps through each control's settings (left out when the file has none); a setting holds until the next change. The two are separate charts because they have different scales. A missed reading is a gap in the line. The page also shows the machine, beans and roasting notes from the file. The rate-of-rise chart and the per-minute table are the same as for any roast.
+What only Artisan supplies is kept under one more key, `artisan`: `id`, `roaster`, `beans`, `notes`, `dry_end`, `curve` (`times`, `bean`, `air`) and `controls` (`name`, `unit`, `changes` as [second, value]). Records without that key are unchanged, and nothing is migrated.
+A roast already in the account (the same Artisan roast id, or the same contents for a file with no id) is not imported again; the message links to the existing one.
+
+### Constraints
+A roaster's limits (weight, time, temperature range, rows) are not applied: they describe what a profile and the Add Roast form accept, and this roast has already happened. Only impossible values are refused.
+Temperatures are never converted. A record keeps the file's unit in `temp_unit`, even where its roaster's own unit differs; the calibration report already leaves such readings out of its temperature comparison.
+Between the two steps the roast travels in the form, signed with the app's secret key, so nothing is kept on the server for a review that is abandoned and an altered roast is refused.
+Not part of this phase: Artisan's other export formats, reading a roaster directly, and importing several files at once.
 
 ## Deferred Ideas
 
@@ -364,7 +383,7 @@ On startup, after checking the JSON files for corruption, the application shall 
 2. `/signup`, `/login` — create an account / authenticate; `/logout` (POST) ends the session. **(Phase 7)**
    `/verify-email/<token>` — confirms an account's email from the link sent at signup; `/resend-verification` (POST, requires login) re-sends it. `/forgot-password` — request a password-reset link by email; `/reset-password/<token>` — set a new password from that link. **(Phase 7)**
 3. `/roasts` — View roasts: displays existing roast records in an HTML table, including a Roast Profile column (and, since Phase 12, a Roaster column after it), using the same fields/order as `ROAST_TABLE_COLUMNS` in coffeeroaster03 apart from that addition. **(Phase 1, moved off `/` in Phase 5, requires login and scoped to the current account as of Phase 7)**
-4. `/roasts/<id>` — Roast detail: displays that roast's full time/actual/target temperature table and a line chart (x-axis: time in minutes, y-axis: temperature) plotting actual vs. target temperature, rendered client-side with Chart.js. The table has one row per minute of the record's own lists and the temperatures are in the record's own unit (°F and 12 rows for a record with no roaster, Phase 12); a roast from a roaster with no temperature readout shows no temperature table or charts. It also shows the roast's roaster and, if recorded, its start condition and ambient temperature. **(Phase 1, requires login and ownership as of Phase 7)**
+4. `/roasts/<id>` — Roast detail (a roast from Artisan has a fuller chart, see "Artisan import"): displays that roast's full time/actual/target temperature table and a line chart (x-axis: time in minutes, y-axis: temperature) plotting actual vs. target temperature, rendered client-side with Chart.js. The table has one row per minute of the record's own lists and the temperatures are in the record's own unit (°F and 12 rows for a record with no roaster, Phase 12); a roast from a roaster with no temperature readout shows no temperature table or charts. It also shows the roast's roaster and, if recorded, its start condition and ambient temperature. **(Phase 1, requires login and ownership as of Phase 7)**
 5. Add roast — select a roast profile, then a form to collect roast fields (including the profile's temperature table), validate inline, and save. **(Phase 2, requires login as of Phase 7; saved records are owned by the current account)**
 6. View and edit roast profiles — add a new profile, or view/edit existing ones. **(Phase 3, requires login and ownership as of Phase 7)**
 7. Delete a roast record, from its detail page, behind a confirmation step. **(Phase 4, requires login and ownership as of Phase 7)**
@@ -373,8 +392,9 @@ On startup, after checking the JSON files for corruption, the application shall 
 10. `/roasts/export` — CSV download of the current account's own roast records, same columns as the `/roasts` table. **(Phase 9, requires login and scoped to the current account)**
 11. `/roasts/<id>/cupping` (POST) — save or update cupping notes/rating on an existing roast, from its detail page. **(Phase 9, requires login and ownership)**
 12. `/profiles/<id>/favorite` (POST) — toggle a profile's favorite flag, from the Add roast profile picker. **(requires login and ownership)**
-13. `/whats-new` — the release history: every version, newest first. **(Phase 14, public like `/about`)**
-14. `/help` — the how-to page. **(Phase 16, public like `/about`)**
+13. `/roasts/import` — log a roast from an Artisan file: choose it, review it, save it. **(Phase 17, requires login; the saved record is owned by the current account)**
+14. `/whats-new` — the release history: every version, newest first. **(Phase 14, public like `/about`)**
+15. `/help` — the how-to page. **(Phase 16, public like `/about`)**
 
 There is no "Exit" action for a web application; the process runs until the server is stopped.
 
