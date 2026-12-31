@@ -459,6 +459,24 @@ await scenario("importRoast", async () => {
     path: await ev("location.pathname"),
     heading: await ev("document.querySelector('h1').textContent.trim()"),
     ...(await roastDetail(await ev("location.pathname"))),
+    ...(await ev(`(() => {
+      const curve = Chart.getChart('curve-chart');
+      const controls = Chart.getChart('controls-chart');
+      const describe = (chart) => ({
+        labels: chart.data.datasets.map((d) => d.label),
+        first: chart.data.datasets.map((d) => d.data[0]),
+        last: chart.data.datasets.map((d) => d.data[d.data.length - 1]),
+        points: chart.data.datasets.map((d) => d.data.length),
+        ticks: chart.scales.x.ticks.map((t) => t.label),
+        plot: [Math.round(chart.chartArea.left), Math.round(chart.scales.x.max)],
+      });
+      return {
+        curve: describe(curve),
+        controls: describe(controls),
+        curveYTitle: curve.options.scales.y.title.text,
+        rorDrawn: !!Chart.getChart('ror-chart'),
+      };
+    })()`)),
   };
 });
 
@@ -512,6 +530,17 @@ await scenario("phoneImport", () => phonePage("/roasts/import"));
 await scenario("phoneImportReview", async () => {
   await reviewArtisanFile("bullet-gaps.alog");
   return { ...(await phoneLayout()), reviewing: await ev("!!document.querySelector('[name=bean_name]')") };
+});
+await scenario("phoneImportedRoast", async () => {
+  await reviewArtisanFile("bullet-gaps.alog");
+  await ev("document.querySelector('[name=finished_weight]').value = '428'");
+  await ev("document.querySelector('[name=first_crack]').value = '9:50'");
+  await clickAndWaitForLoad(".page form button[type=submit]");
+  return {
+    ...(await phoneLayout()),
+    curveDrawn: await ev("!!Chart.getChart('curve-chart') && !!Chart.getChart('controls-chart')"),
+    gaps: await ev("Chart.getChart('curve-chart').data.datasets[0].data.filter((p) => p.y === null).length"),
+  };
 });
 
 // A tablet is wider than the 640 px phone breakpoint, so Add Roast keeps its two-column layout

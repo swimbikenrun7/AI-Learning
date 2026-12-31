@@ -5,7 +5,8 @@
     "title": "Import roasts from Artisan",
     "changes": [
       "If you roast with Artisan, log a roast from the file it saves: press Import from Artisan on the roast list, check what it says, and save. Weights, times and temperatures come from the file.",
-      "Crackle asks only for what the file leaves out, such as the finished weight, and won't import the same roast twice.",
+      "An imported roast shows its whole temperature curve, with your heat, fan and drum changes drawn under it. No typing in control changes.",
+    "Crackle asks only for what the file leaves out, such as the finished weight, and won't import the same roast twice.",
       "Saving is safer: if a save is interrupted, the roasts you already have are untouched."
     ]
   },

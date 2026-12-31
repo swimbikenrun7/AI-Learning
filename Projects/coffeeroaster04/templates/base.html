@@ -94,6 +94,8 @@
         box-sizing: border-box;
       }
       .btn { min-height: 44px; }
+      /* A link styled as a button centers its text like the real buttons beside it. */
+      a.btn { display: inline-flex; align-items: center; box-sizing: border-box; }
       /* Vertical padding on an inline link grows its tap area without moving any text. */
       .page a:not(.btn), .site-header a, .site-footer a { padding-block: 0.65rem; }
       .site-header__account button { padding-block: 0.65rem; }

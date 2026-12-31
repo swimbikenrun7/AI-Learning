@@ -13,15 +13,15 @@ A running list of planned feature updates and their detailed plans.
 
 ---
 
-## Current status (as of 2026-12-22)
+## Current status (as of 2026-12-30)
 
-- **Maintenance mode.** Crackle is a finished app that Josh uses to log his roasts; it is no longer a learning project (see `CLAUDE.md`). New work here is bug fixes and tidying. New features and changes to how data is stored are agreed with Josh first. Nothing new is scheduled.
-- **Branches.** Everything through T-14 is on `main`. Branch `crackle-tidy-up` holds the 1.4.1 nan fix, the Ruff cleanup and this refresh, waiting on Josh's merge. Old local feature branches (`roaster-selection`, `mobile-optimization`, `versioning`, `espresso-style`, `how-to`) are merged and can be deleted with `git branch -d <name>`.
-- **Tests and lint.** 473 tests pass without the browser check, plus 36 browser tests where Chromium, Node 22 and the CDN are available. `ruff check .` and `ruff format --check .` are clean. The naive `datetime` rules (DTZ005, DTZ007) are switched off in `pyproject.toml`, since local wall-clock time is used on purpose.
-- **Done:** T-00 through T-06 (1: start condition + ambient temperature), T-08 (calibration report), T-09 (browser check), T-10 (review follow-ups), T-11 (mobile), T-12 (version and release notes), T-13 (espresso style), T-14 (how-to), and the nan validator fix (1.4.1). The app is at version 1.4.1 once `crackle-tidy-up` is merged.
+- **Maintenance mode.** Crackle is a finished app that Josh uses to log his roasts; it is no longer a learning project (see `CLAUDE.md`). New work here is bug fixes and tidying. New features and changes to how data is stored are agreed with Josh first. Nothing else is scheduled.
+- **Branches.** Everything through 1.4.1 is on `main`. Branch `artisan-import` holds T-15 (1.5.0), waiting on Josh's review and merge. Old local feature branches (`roaster-selection`, `mobile-optimization`, `versioning`, `espresso-style`, `how-to`) are merged and can be deleted with `git branch -d <name>`.
+- **Tests and lint.** 541 tests pass without the browser check, plus 40 browser tests where Chromium, Node 22 and the CDN are available. `ruff check .` and `ruff format --check .` are clean. The naive `datetime` rules (DTZ005, DTZ007) are switched off in `pyproject.toml`, since local wall-clock time is used on purpose.
+- **Done:** T-00 through T-06 (1: start condition + ambient temperature), T-08 (calibration report), T-09 (browser check), T-10 (review follow-ups), T-11 (mobile), T-12 (version and release notes), T-13 (espresso style), T-14 (how-to), and the nan validator fix (1.4.1).
 - **Closed as is (2026-12-22):** the T-11 phone test, T-13's estimated espresso numbers and T-14's read-through stay as they are unless Josh reports a problem.
 - **Optional:** run the calibration report (T-08) on the real SR800 roasts now that there are about 20 of them.
-- **Not planned:** T-06 candidate 3 (control-change log: too tedious to enter by hand), T-07 (roaster-native profile formats), and the `app.py` Blueprint split (T-01). `app.py` passed 900 lines, but on 2026-12-22 it was assessed as already split into clear sections (accounts, roasts, profiles), so moving it into Blueprints would not make it easier to maintain. T-06 candidates 2 and 4 (charge/turning point, cooling start) stay unscheduled.
+- **Not planned:** T-06 candidate 3 (a hand-entered control-change log: too tedious; T-15 brings the changes in from Artisan instead), T-07 (roaster-native profile formats), and the `app.py` Blueprint split (T-01). `app.py` passed 900 lines, but on 2026-12-22 it was assessed as already split into clear sections (accounts, roasts, profiles), so moving it into Blueprints would not make it easier to maintain. T-06 candidates 2 and 4 (charge/turning point, cooling start) stay unscheduled.
 
 ---
 
@@ -436,3 +436,19 @@ Completed 2026-09-19 · commit `e72908b` on branch `how-to` (cut from `espresso-
 T-01 ✓ → T-02a ✓ → T-03 ✓ → T-02b ✓ → T-09 ✓ → T-04 ✓ → T-05 ✓ → T-10 ✓ → T-06 (start condition + ambient) ✓ → T-08 ✓ → merged to `main` and pushed → T-11 ✓ → T-12 ✓ → T-13 ✓ → T-14 ✓ → merged to `main`. The other T-06 candidates and T-07 stay unscheduled.
 
 **Queued 2026-09-19 (all four have since been built and merged to `main`):** T-11 mobile optimization, T-12 app version and release notes, T-13 espresso profile style, T-14 how-to. A suggestion, not a decision: T-11 first (the missing viewport tag is a one-line fix that helps every page), T-12 next (small, and gives later items somewhere to be announced), then T-13, and T-14 last because it documents the final screens.
+
+---
+
+## T-15 — Import roasts from Artisan — [COMPLETE, on branch `artisan-import`]
+
+**Depends on:** nothing in the app. Asked for on 2026-12-30: a roaster that runs with Artisan would log its own roasts, with the control changes that were dropped from T-06 as too tedious to type. Requirements: "Artisan import" in `SPEC.md`.
+
+- [x] Safer saving: each data file is replaced in one step (`data_persistence._save_json`).
+- [x] File reader: `artisan_import.py`.
+- [x] Import page: `/roasts/import`, choose a file, review it, save it.
+- [x] Roast page: the whole curve, with the control changes under it (`static/js/roast_curve.js`).
+- [x] Made-up sample roasts (`tests/artisan_samples/`), the help section, and release 1.5.0.
+
+**How it was checked.** The reader's times and temperatures agree with the totals Artisan itself computed in the four example roasts in Artisan's own source. Those files are not copied here (Artisan is AGPL and this repository is public); the tests use made-up roasts.
+
+**Not included:** a real roast from Josh's own machine has not been tried, since the Fresh Roast SR800 is not a roaster Artisan supports. Try the first real file on a copy of the data.

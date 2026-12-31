@@ -20,6 +20,13 @@
       {% if record.get("bean_process") %}Process: {{ record.bean_process }}{% endif %}
     </p>
   {% endif %}
+  {% if record.get("artisan") %}
+    <p class="artisan-details">
+      Imported from Artisan{% if record.artisan.roaster %} ({{ record.artisan.roaster }}){% endif %}
+      {% if record.artisan.beans and record.artisan.beans != record.bean_name %}<br>Beans: {{ record.artisan.beans }}{% endif %}
+      {% if record.artisan.notes %}<br>Roasting notes: <span style="white-space: pre-line;">{{ record.artisan.notes }}</span>{% endif %}
+    </p>
+  {% endif %}
 
   <table>
     <tbody>
@@ -36,7 +43,14 @@
   </div>
 
   {% if units %}
-    <canvas id="temp-chart" width="700" height="350"></canvas>
+    {% if curve_config %}
+      <canvas id="curve-chart" width="700" height="350"></canvas>
+      {% if curve_config.controls %}
+        <canvas id="controls-chart" width="700" height="175"></canvas>
+      {% endif %}
+    {% else %}
+      <canvas id="temp-chart" width="700" height="350"></canvas>
+    {% endif %}
 
     <h2>Rate of rise</h2>
     <canvas id="ror-chart" width="700" height="200"></canvas>
@@ -95,6 +109,8 @@
       const rateOfRise = {{ rate_of_rise|tojson }};
       const targetRateOfRise = {{ target_rate_of_rise|tojson }};
 
+      {# A roast from Artisan has its full curve drawn by roast_curve.js instead. #}
+      {% if not curve_config %}
       new Chart(document.getElementById("temp-chart"), {
         type: "line",
         data: {
@@ -134,6 +150,7 @@
           },
         },
       });
+      {% endif %}
 
       new Chart(document.getElementById("ror-chart"), {
         type: "line",
@@ -174,5 +191,9 @@
         },
       });
     </script>
+    {% if curve_config %}
+      <script id="roast-curve-config" type="application/json">{{ curve_config|tojson }}</script>
+      <script src="{{ url_for('static', filename='js/roast_curve.js') }}"></script>
+    {% endif %}
   {% endif %}
 {% endblock %}

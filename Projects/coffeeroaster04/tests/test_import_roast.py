@@ -365,6 +365,70 @@ class TestImportingTwice(ImportTestCase):
         self.assertIn("Save roast", self.sample("kaleido-complete.alog"))
 
 
+class TestTheRoastPage(ImportTestCase):
+    def page(self, record_id):
+        return self.client.get(f"/roasts/{record_id}").get_data(as_text=True)
+
+    def config(self, body):
+        found = re.search(
+            r'<script id="roast-curve-config" type="application/json">(.*?)</script>',
+            body,
+            re.DOTALL,
+        )
+        return json.loads(found.group(1)) if found else None
+
+    def import_sample(self, name, **answers):
+        self.save_review(self.sample(name), **answers)
+        return next(key for key in self.records if key != "old")
+
+    def test_it_draws_the_curve_the_controls_and_the_marks(self):
+        record_id = self.import_sample("kaleido-complete.alog", roaster_id="drum-c")
+        body = self.page(record_id)
+        config = self.config(body)
+        artisan = self.records[record_id]["artisan"]
+        self.assertEqual(config["curve"], artisan["curve"])
+        self.assertEqual(config["controls"], artisan["controls"])
+        self.assertEqual(config["totalSeconds"], 608)
+        self.assertEqual(
+            [mark["name"] for mark in config["marks"]], ["Dry end", "First crack"]
+        )
+        self.assertIn('id="curve-chart"', body)
+        self.assertIn('id="controls-chart"', body)
+        self.assertNotIn('id="temp-chart"', body)
+        self.assertIn("Imported from Artisan (Kaleido Serial)", body)
+        self.assertIn("Beans: Ethiopia Guji", body)
+        self.assertIn("Eased the burner off", body)
+
+    def test_first_crack_is_marked_where_the_user_put_it(self):
+        record_id = self.import_sample(
+            "bullet-gaps.alog", finished_weight="428", first_crack="9:10"
+        )
+        marks = self.config(self.page(record_id))["marks"]
+        self.assertIn({"name": "First crack", "at": 550}, marks)
+
+    def test_a_chosen_profile_is_drawn_too(self):
+        record_id = self.import_sample(
+            "kaleido-complete.alog", roaster_id="drum-c", profile_id="p-long"
+        )
+        config = self.config(self.page(record_id))
+        self.assertEqual(config["targetTemps"][:3], [90, 90, 130])
+
+    def test_a_roast_with_no_control_changes_has_no_empty_chart(self):
+        body = self.changed(specialevents=[])
+        self.save_review(body, roaster_id="drum-c")
+        record_id = next(key for key in self.records if key != "old")
+        page = self.page(record_id)
+        self.assertIn('id="curve-chart"', page)
+        self.assertNotIn('id="controls-chart"', page)
+
+    def test_any_other_roast_keeps_its_page(self):
+        body = self.page("old")
+        self.assertIsNone(self.config(body))
+        self.assertIn('id="temp-chart"', body)
+        self.assertNotIn("Imported from Artisan", body)
+        self.assertNotIn("roast_curve.js", body)
+
+
 class TestTheRestOfTheApp(ImportTestCase):
     def setUp(self):
         super().setUp()

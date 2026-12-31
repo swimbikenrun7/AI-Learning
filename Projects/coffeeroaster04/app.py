@@ -536,6 +536,25 @@ def export_roasts():
     )
 
 
+def _roast_curve_config(record, units, target_temps):
+    """What the roast page's script draws for a roast from Artisan, or None for any other."""
+    artisan = record.get("artisan")
+    if not artisan:
+        return None
+    marks = [
+        ("Dry end", artisan["dry_end"]),
+        ("First crack", record["time_of_first_crack"]),
+    ]
+    return {
+        "symbol": units["symbol"],
+        "totalSeconds": record["total_roast_time"],
+        "curve": artisan["curve"],
+        "controls": artisan["controls"],
+        "targetTemps": target_temps,
+        "marks": [{"name": name, "at": at} for name, at in marks if at is not None],
+    }
+
+
 @app.route("/roasts/<record_id>")
 @login_required
 def roast_detail(record_id):
@@ -568,6 +587,7 @@ def roast_detail(record_id):
         minutes=minutes,
         target_temps=target_temps,
         actual_temps=actual_temps,
+        curve_config=_roast_curve_config(record, units, target_temps),
         rate_of_rise=calc.calculate_rate_of_rise(actual_temps),
         target_rate_of_rise=calc.calculate_rate_of_rise(target_temps),
         weight_loss=weight_loss,

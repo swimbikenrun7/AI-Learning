@@ -671,6 +671,32 @@ class TestBrowser(unittest.TestCase):
         self.assertTrue(page["hasCelsius"])
         self.assertFalse(page["hasFahrenheit"])
 
+    def test_an_imported_roast_draws_its_whole_curve_and_its_controls(self):
+        page = self.scenario("importRoast")
+        self.assertFalse(page["hasTempChart"])  # the once-a-minute chart is replaced
+        self.assertTrue(page["rorDrawn"])
+        curve, controls = page["curve"], page["controls"]
+        self.assertEqual(curve["labels"], ["Beans (°C)", "Air (°C)"])
+        self.assertEqual(page["curveYTitle"], "Temperature (°C)")
+        self.assertGreater(curve["points"][0], 100)
+        self.assertEqual([point["x"] for point in curve["first"]], [0, 0])
+        self.assertEqual([round(point["x"]) for point in curve["last"]], [608, 608])
+        self.assertEqual(curve["ticks"], [f"{minute}:00" for minute in range(11)])
+        self.assertEqual(controls["labels"], ["Air (%)", "Drum (%)", "Burner (%)"])
+        self.assertEqual([point["y"] for point in controls["first"]], [30, 70, 80])
+        # The last setting is drawn on to the end of the roast.
+        self.assertEqual(
+            [(point["x"], point["y"]) for point in controls["last"]],
+            [(608, 70), (608, 70), (608, 60)],
+        )
+        # The same left edge and time scale, so a change lines up with the curve above.
+        self.assertEqual(curve["plot"], controls["plot"])
+
+    def test_an_imported_roast_with_dropouts_leaves_gaps_in_its_curve(self):
+        page = self.scenario("phoneImportedRoast")
+        self.assertTrue(page["curveDrawn"])
+        self.assertGreater(page["gaps"], 0)
+
     # ---- Phone-sized screens ----
     PHONE_PAGES = (
         "phoneAddRoast",
@@ -687,6 +713,7 @@ class TestBrowser(unittest.TestCase):
         "phoneHelp",
         "phoneImport",
         "phoneImportReview",
+        "phoneImportedRoast",
     )
 
     def test_every_page_lays_out_at_phone_width(self):
